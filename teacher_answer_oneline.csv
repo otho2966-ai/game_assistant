@@ -1,0 +1,2 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,老师指答案,window,yes,doubao_cdp,D:/code/game_assistant/answer_bot/config.json,coord,,answer,老师只按F9；豆包后台文字问答；多选按 pointer.rounds=2 走两遍鼠标

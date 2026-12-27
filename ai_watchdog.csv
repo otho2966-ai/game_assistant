@@ -1,0 +1,2 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,AI项目看门狗,D:\code\game_assistant,60,,6,changed,first_line,watch_result,定期检查文件变化；只有变化时才调用 AI；F10 可停止

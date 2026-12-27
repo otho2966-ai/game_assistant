@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+logs/
+queue/
+state/
+stop.flag
+pause.flag

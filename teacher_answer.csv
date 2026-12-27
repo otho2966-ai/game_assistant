@@ -1,0 +1,15 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,if开始,豆包状态 port http://127.0.0.1:9222,,,,,,,检测豆包调试端口是否已就绪（只看端口，不连聊天页）
+2,输出,豆包已在运行（调试端口 9222 就绪），跳过启动,,,,,,,
+3,设定变量,state=ok,,,,,,,
+4,否则,,,,,,,,
+5,输出,未检测到豆包调试端口：先结束豆包，再用 --remote-debugging-port=9222 启动…,,,,,,,
+6,豆包状态,restart,http://127.0.0.1:9222,D:/programs/Doubao/app/Doubao.exe,25,,,state,未启动则先结束豆包再带调试端口启动；已就绪则跳过（等价 restart_doubao_debug.bat）
+7,if结束,,,,,,,,
+8,题目OCR,window,D:/code/game_assistant/answer_bot/config.json,text,no,0.3,yes,question,第1步：截图 + OCR + 解析题目/选项（并记录题头坐标）
+9,移动到题头,D:/code/game_assistant/doubao_bot/last_question.json,yes,coord,D:/code/game_assistant/answer_bot/config.json,window,,head,第1.5步：把鼠标移到题头，提示已开始；豆包思考期间鼠标停在题头
+10,写入文件,D:/code/game_assistant/doubao_bot/cli_question.txt,question,w,,,,wrote,第2步：把题目写到文件，避免命令行转义问题
+11,运行命令,cd /d D:\code\game_assistant && python -m doubao_bot.cli ask --question-file D:\code\game_assistant\doubao_bot\cli_question.txt --quiet,,,,,,answer,第3步：CLI 发给豆包并取回一行答案（--quiet）
+12,移动到选项,answer,window,yes,coord,,,pos,第4步：OCR 选项坐标并移动鼠标
+13,输出,answer,,,,,,,打印答案
+14,输出,pos,,,,,,,打印坐标

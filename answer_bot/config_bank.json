@@ -1,0 +1,143 @@
+{
+  "target": {
+    "mode": "window",
+    "window_keywords": [
+      "百度文库",
+      "职业病100道题",
+      "Google Chrome"
+    ],
+    "exclude_keywords": [
+      "豆包",
+      "WorkBuddy",
+      "Visual Studio Code",
+      "Everything"
+    ],
+    "class_contains": "Chrome_WidgetWin_1",
+    "hwnd": null,
+    "allow_screen_fallback": true,
+    "blank_mean_threshold": 15.0,
+    "blank_std_threshold": 0.8
+  },
+  "cdp": {
+    "endpoint": "http://127.0.0.1:9222",
+    "title_keyword": "",
+    "assume_fullscreen": true,
+    "origin": null,
+    "scale": null
+  },
+  "ocr": {
+    "min_score": 0.3,
+    "scale": 3.0
+  },
+  "layout": {
+    "header_keywords": [
+      "单选题",
+      "多选题",
+      "选择题",
+      "判断题",
+      "单项选择题",
+      "多项选择题"
+    ],
+    "require_q1": false,
+    "q1_search_after_header": 500,
+    "q1_min_chars": 10,
+    "q1_option_scan_px": 600,
+    "q1_first_option_gap_px": 200,
+    "q1_min_option_count": 2,
+    "q2_fallback_px": 500,
+    "stem_include_continuation": true,
+    "column_filter": true,
+    "column_margin_px": 40,
+    "column_scan_px": 600,
+    "option_marker_regex": "(?<![A-Za-z0-9])([A-Ea-e])(?:\\s*[.．、:：。）)]|\\s*[,，;；]\\s*(?=[0-9\\u4e00-\\u9fff])|\\s*(?=[0-9\\u4e00-\\u9fff]))"
+  },
+  "locate": {
+    "ink_mode": "auto",
+    "ink_threshold": 150,
+    "crop_pad": 3,
+    "fine_gap": 2,
+    "letter_min_width": 5,
+    "letter_max_width": 18,
+    "dot_max_width": 4,
+    "dot_max_gap": 3,
+    "merged_next_gap_min": 5,
+    "narrow_min_width": 6,
+    "narrow_max_width": 24,
+    "adaptive_gaps": [
+      4,
+      5,
+      6,
+      8,
+      10,
+      3
+    ],
+    "fallback_estimate_factor": 0.55,
+    "confirm_with_rec": true,
+    "rec_scale": 4
+  },
+  "answer": {
+    "source": "api",
+    "dry_run": true,
+    "votes": 1,
+    "skip_unchanged": false,
+    "fixed_answer": [
+      "C"
+    ],
+    "bank_first": true,
+    "bank_path": "D:/code/game_assistant/teacher_bank.json",
+    "bank_min_score": 0.92,
+    "bank_option_min_score": 0.9,
+    "bank_writeback": true,
+    "bank_include_unverified": false
+  },
+  "api": {
+    "kind": "openai",
+    "base_url": "",
+    "base_url_env": "ANTHROPIC_BASE_URL",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "auth_token_env": "ANTHROPIC_AUTH_TOKEN",
+    "model": "",
+    "model_env": "ANTHROPIC_MODEL",
+    "max_tokens": 1000,
+    "temperature": 0,
+    "timeout": 60,
+    "retries": 0,
+    "save_raw_response": true
+  },
+  "openai": {
+    "base_url": "http://localhost:12345/v1",
+    "base_url_env": "OPENAI_BASE_URL",
+    "api_key_env": "OPENAI_API_KEY",
+    "model": "qwen/qwen3.5-35b-a3b",
+    "model_env": "OPENAI_MODEL",
+    "max_tokens": 1000,
+    "temperature": 0,
+    "timeout": 60
+  },
+  "pointer": {
+    "duration": 0.25,
+    "dwell": 1.0,
+    "rounds": 2,
+    "failsafe": true,
+    "edge_margin": 2,
+    "start_hint": true,
+    "failure_hint": false,
+    "hint_pad": 2
+  },
+  "schedule": {
+    "interval": 30.0,
+    "max_cycles": 0,
+    "reset_schedule_after": 3600
+  },
+  "file_bridge": {
+    "timeout": 25.0,
+    "poll_interval": 0.5
+  },
+  "logging": {
+    "save_capture": true,
+    "save_annotated": true,
+    "save_ocr_json": true,
+    "history": true,
+    "level": "INFO"
+  }
+}

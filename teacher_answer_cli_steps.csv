@@ -1,0 +1,8 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,豆包状态,status,http://127.0.0.1:9222,D:/programs/Doubao/app/Doubao.exe,15,,,state,第0步：检查豆包调试端口；返回 ok/no_port
+2,题目OCR,window,D:/code/game_assistant/answer_bot/config.json,text,no,0.3,yes,question,第1步：截图 + OCR + 解析题目/选项
+3,写入文件,D:/code/game_assistant/doubao_bot/cli_question.txt,question,w,,,,wrote,第2步：把题目写到文件，避免命令行转义问题
+4,运行命令,cd /d D:\code\game_assistant && python -m doubao_bot.cli ask --question-file D:\code\game_assistant\doubao_bot\cli_question.txt --quiet,,,,,,answer,第3步：CLI 发给豆包并取回一行答案（--quiet）
+5,移动到选项,answer,window,yes,coord,,,pos,第4步：OCR 选项坐标并移动鼠标
+6,输出,answer,,,,,,,打印答案
+7,输出,pos,,,,,,,打印坐标

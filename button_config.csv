@@ -1,0 +1,70 @@
+﻿按钮名称,Emoji图标,功能ID,Python文件,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,功能描述
+截图,📸,1,screenshot.py,save_path,x,y,width,height,,路径,局部截图：参数1=保存路径，参数2=起始X，参数3=起始Y，参数4=宽，参数5=高；返回文件路径
+左键点击,🖱️,2,click.py,x,y,button,clicks,interval,,,在坐标点击：参数1=X，参数2=Y，参数3=按钮(left/right/middle)，参数4=次数，参数5=间隔
+输入文字,⌨️,3,input_text.py,text,interval,,,,,,输入英文/数字：参数1=内容，参数2=间隔。中文请用『粘贴文字』
+全屏找图,🎯,4,find_image.py,template_path,confidence,,,,,坐标,"全屏找图：参数1=模板图路径，参数2=置信度(0.8)；返回坐标元组(x,y)"
+局部找图,🎯,5,find_image.py,template_path,x,y,width,height,confidence,坐标,"局部找图：参数1=模板图，参数2~5=区域(x,y,宽,高)，参数6=置信度；返回坐标"
+寻找窗口,🪟,6,find_window.py,窗口名,,,,,,hwnd,按标题关键字查找窗口：参数1=关键字；返回窗口句柄 hwnd
+全屏截图,🖼️,7,screenshot_fullscreen.py,save_path,,,,,,路径,全屏截图：参数1=保存路径；返回文件路径
+识字,🔍,8,ocr.py,image_path,,,,,,文本,识别图片文字：参数1=图片路径；返回识别文本
+窗口找字,🔎,9,find_text_window.py,hwnd,text,,,,,坐标,"在指定窗口内找文字并返回中心坐标：参数1=窗口句柄(如 hwnd)，参数2=文字关键字；返回中心坐标元组(x,y)"
+全屏找字,🔎,10,find_text_screen.py,text,,,,,,坐标,"在整个屏幕找文字并返回中心坐标：参数1=文字关键字；返回中心坐标元组(x,y)"
+按键,⌨️,11,keypress.py,key,presses,interval,,,,,按键：参数1=按键名，参数2=次数，参数3=间隔
+延迟,⏱️,12,delay.py,seconds,,,,,,,延迟：参数1=秒数
+输出,🖨️,13,output.py,文本,,,,,,,输出到运行日志：参数1=内容（文本加引号，变量直接写名字）
+鼠标移动,🖱️,14,move_mouse.py,x,y,duration,,,,,鼠标移动到坐标：参数1=X，参数2=Y，参数3=耗时(默认0.2)
+鼠标拖拽,✋,15,drag_mouse.py,x1,y1,x2,y2,duration,,,鼠标拖拽：参数1~4=起点/终点，参数5=耗时
+滚动滚轮,🖲️,16,scroll.py,clicks,x,y,,,,,滚动滚轮：参数1=格数(正上负下)，参数2/3=先移动到的坐标(可选)
+双击,🖱️,17,double_click.py,x,y,interval,,,,,鼠标双击：参数1=X，参数2=Y，参数3=间隔
+获取鼠标位置,📍,18,get_mouse_pos.py,,,,,,,坐标,"获取鼠标坐标；返回元组(x,y)"
+屏幕取色,🎨,19,get_pixel_color.py,x,y,,,,,颜色,"取像素颜色：参数1=X，参数2=Y；返回元组(r,g,b)"
+组合键,⌨️,20,hotkey.py,keys,,,,,,,"组合键：参数1=按键组合，如 ctrl,c"
+按下按键,⬇️,21,key_down.py,key,,,,,,,按下按键(不松开)：参数1=按键名
+松开按键,⬆️,22,key_up.py,key,,,,,,,松开按键：参数1=按键名
+粘贴文字,📋,23,paste_text.py,text,,,,,,,粘贴文字(支持中文)：参数1=内容，走剪贴板+Ctrl+V
+复制到剪贴板,📋,24,set_clipboard.py,text,,,,,,,复制文本到剪贴板：参数1=内容
+读取剪贴板,📋,25,get_clipboard.py,,,,,,,文本,读取剪贴板文本；返回内容
+激活窗口,🪟,26,activate_window.py,hwnd,,,,,,,激活(前台)窗口：参数1=窗口句柄(hwnd)
+窗口置顶,📌,27,set_topmost.py,hwnd,topmost,,,,,,窗口置顶：参数1=窗口句柄，参数2=1置顶/0取消(默认1)
+移动窗口,🪟,28,move_window.py,hwnd,x,y,width,height,,,移动窗口：参数1=hwnd，参数2~5=位置与宽高
+窗口最大化,🔲,29,maximize_window.py,hwnd,,,,,,,窗口最大化：参数1=窗口句柄
+窗口最小化,🔽,30,minimize_window.py,hwnd,,,,,,,窗口最小化：参数1=窗口句柄
+关闭窗口,❌,31,close_window.py,hwnd,,,,,,,关闭窗口：参数1=窗口句柄
+打开文件或程序,📂,32,open_path.py,path,,,,,,,打开文件/程序/文件夹：参数1=路径
+打开网址,🌐,33,open_url.py,url,,,,,,,用默认浏览器打开网址：参数1=URL
+运行命令,🖥️,34,run_command.py,command,,,,,,结果,运行系统命令(cmd)：参数1=命令；返回首行输出
+弹窗提示,💬,35,message_box.py,text,title,,,,,,弹出提示框：参数1=内容，参数2=标题
+蜂鸣,🔔,36,beep.py,freq,ms,,,,,,蜂鸣：参数1=频率Hz(800)，参数2=时长ms(300)
+获取屏幕尺寸,🖥️,37,screen_size.py,,,,,,,尺寸,"获取主屏分辨率；返回元组(宽,高)"
+写入文件,💾,38,write_file.py,path,text,mode,,,,,写入文本文件：参数1=路径，参数2=内容，参数3=w覆盖/a追加
+读取文件,📄,39,read_file.py,path,,,,,,内容,读取文本文件；返回内容
+锁屏,🔒,40,lock_screen.py,,,,,,,,锁定当前 Windows 桌面
+停止脚本,⏹️,41,,,,,,,,,停止运行当前脚本（立即结束）
+if开始,🔀,42,,条件,,,,,,,如果条件成立则执行到『if结束』之间。条件：技能调用(如 全屏找图 D:.png) 或比较式(如 $c>3)
+否则,↪️,43,,,,,,,,,if 不成立时的分支(可选)
+if结束,🏁,44,,,,,,,,,结束 if 块
+for开始,🔁,45,,循环次数,,,,,,,循环指定次数(默认10)
+for结束,🏁,46,,,,,,,,,结束 for 块
+while开始,♾️,47,,条件,最大次数,,,,,,条件成立时循环，参数2=最大次数(默认100)
+while结束,🏁,48,,,,,,,,,结束 while 块
+when开始,⏳,49,,条件,超时秒数,,,,,,等待条件成立后执行一次，参数2=超时秒数(默认60)
+when结束,🏁,50,,,,,,,,,结束 when 块
+设定变量,📝,51,,赋值,,,,,,,"设置变量：参数1 写『变量名=值』，多个用分号分隔，如 x=coordinates[0]; y=coordinates[1]（值支持 变量名、""文本""、数字、a+1）"
+跳出,⏭️,52,,,,,,,,,跳出当前 for/while 循环(break)
+答题助手(一轮),🤖,53,answer_bot_cycle.py,config_path,dry_run,,,,,wait,执行一轮答题；返回距离下一个30秒槽位的等待秒数（配合“延迟 wait”）
+答题助手(循环),♾️,54,answer_bot_loop.py,cycles,interval,config_path,dry_run,,,,内部循环；OCR只加载一次，默认18轮以避开600秒技能超时
+与AI对话,🤖,55,ai_chat.py,content,instruction,constraint,role,output_mode,context,回答,调用 AI 对话：参数1=内容，参数2=指令，参数3=输出限制，参数4=角色，参数5=输出模式(auto/letters/text)，参数6=项目上下文(none/tree/project/路径)
+AI项目看门狗,🐕,56,ai_watchdog.py,watch_dir,interval,prompt,max_cycles,context,output_mode,回答,文件变化看门狗：定期检查目录，只有变化时才调用 AI；返回最后一次结论（OK / ALERT / NO_CHANGE）
+移动到选项,🖱️,57,move_to_option.py,answer,mode,move,return_mode,config_path,rounds,坐标,根据已有答案字母OCR选项坐标并移动鼠标：参数1=答案(如A/AC)，参数2=screen/window/cdp，参数3=yes/no，参数4=coord/json/answer，参数5=answer_bot配置，参数6=轮数
+老师指答案,🎯,58,teacher_reveal.py,mode,move,profile,config_path,return_mode,rounds,答案,老师只按F9，AI看OCR题目判定答案（不需要老师输入答案）；截图→OCR→题目/选项坐标→AI→移动鼠标
+题目OCR,🔎,59,question_ocr.py,mode,config_path,return_mode,include_coords,min_score,save_capture,题目,只做截图+OCR+当前题目/选项，不调用AI：参数1=config/screen/window/cdp，参数3=text/json，参数4=yes/no
+豆包问答,💬,60,doubao_ask.py,question,timeout,output_mode,new_chat,endpoint,style,回答,后台把文字题发给豆包桌面版：参数1=题目(可直接接题目OCR变量)，参数3=letters/tokens/text/json
+豆包状态,💬,61,doubao_status.py,action,endpoint,exe,wait,,,状态,检查/启动豆包调试端口：参数1=status/launch/ensure；端口没开先双击 restart_doubao_debug.bat
+移动到题头,🖱️,62,move_to_question.py,json_path,move,return_mode,config_path,mode,,坐标,把鼠标移到当前题目第一行（题头）作为“已开始”提示；默认读取题目OCR结果里的题头坐标不重复OCR；参数1=last_question.json 参数2=yes/no 参数3=coord/json
+网页搜索,🔎,63,web_search.py,query,max_chars,,,,,文本,上网搜索（Bing优先，搜狗/百度兜底）：参数1=关键词，参数2=最大字符
+网页抓取,🌐,64,web_fetch.py,url,max_chars,,,,,文本,抓取网页并转成纯文本：参数1=URL，参数2=最大字符
+系统信息,🖥️,65,system_info.py,,,,,,,信息,读取硬件/系统/显卡/磁盘/已装软件（无参数）
+进程列表,📋,66,list_processes.py,top,,,,,,列表,按内存降序列出进程：参数1=数量（默认40）
+PowerShell,🖥️,67,powershell.py,command,timeout,,,,,输出,执行 PowerShell 命令：参数1=命令，参数2=超时秒数
+豆包Agent,🤖,68,doubao_agent.py,task,workspace,max_steps,route,readonly,json,回答,豆包当大脑+本机当手脚的自主Agent：参数1=任务，参数2=工作区，参数3=最大步数，参数4=code/qa，参数5=yes/no只读，参数6=yes/no JSON
+豆包看图,🖼️,69,doubao_vision.py,image_path,question,new_chat,timeout,clear_first,,回答,把图片直接发给豆包（视觉输入）并提问：参数1=图片路径，参数2=问题，参数3=yes/no新对话，参数4=超时秒，参数5=yes/no先清空未发送附件

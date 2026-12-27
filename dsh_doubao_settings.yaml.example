@@ -1,0 +1,4 @@
+# 复制到 DSH 的 settings.yaml（或 DSH 的 Models 页面等价配置）
+llm-deepseek:
+  apiKeyEnv: DOUBAO_BRIDGE_KEY
+  baseURL: http://127.0.0.1:19000/v1

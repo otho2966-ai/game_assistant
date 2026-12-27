@@ -1,0 +1,87 @@
+{
+  "profile": "deepseek",
+  "max_tokens": 4000,
+  "temperature": 0,
+  "timeout": 120,
+  "system_role": "你是一个可靠的 AI 助手。",
+  "source_bat": "D:\\code\\claude-code-combined\\claude-code-deepseek4-with-skills.bat",
+  "profiles": {
+    "deepseek": {
+      "kind": "anthropic",
+      "base_url": "",
+      "base_url_env": "ANTHROPIC_BASE_URL",
+      "model": "",
+      "model_env": "ANTHROPIC_MODEL",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "source_bat": "D:\\code\\claude-code-combined\\claude-code-deepseek4-with-skills.bat"
+    },
+    "local_qwen": {
+      "kind": "openai",
+      "base_url": "http://localhost:12345/v1",
+      "base_url_env": "OPENAI_BASE_URL",
+      "model": "qwen/qwen3.5-35b-a3b",
+      "model_env": "OPENAI_MODEL",
+      "api_key_env": "OPENAI_API_KEY"
+    },
+    "ark": {
+      "kind": "openai",
+      "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+      "base_url_env": "OPENAI_BASE_URL",
+      "model": "",
+      "model_env": "ARK_MODEL",
+      "api_key_env": "ARK_API_KEY"
+    },
+    "doubao_cdp": {
+      "kind": "doubao_cdp",
+      "endpoint": "http://127.0.0.1:9222",
+      "new_chat": false,
+      "conversation_title": "答题专用",
+      "conversation_id": "38453851154989314",
+      "require_conversation": true,
+      "timeout": 120
+    }
+  },
+  "project_context": {
+    "max_chars": 150000,
+    "ignore_dirs": [
+      ".git",
+      "__pycache__",
+      "node_modules",
+      "logs",
+      "queue",
+      "state",
+      "downloads",
+      "tmp_vhdx",
+      ".claude",
+      ".swarm",
+      ".claude-flow",
+      "images",
+      "Files",
+      "dist"
+    ],
+    "ignore_exts": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".bmp",
+      ".ico",
+      ".pdf",
+      ".docx",
+      ".xlsx",
+      ".zip",
+      ".7z",
+      ".rar",
+      ".exe",
+      ".dll",
+      ".pyc",
+      ".onnx",
+      ".bin",
+      ".traineddata",
+      ".mp4",
+      ".mp3",
+      ".wav",
+      ".pyo"
+    ]
+  }
+}

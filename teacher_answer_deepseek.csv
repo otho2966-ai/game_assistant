@@ -1,0 +1,2 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,老师指答案,window,yes,deepseek,D:/code/game_assistant/answer_bot/config.json,coord,,answer,老师只按F9；题库优先+AI兜底；截图→OCR→坐标→查题库/AI→移动鼠标

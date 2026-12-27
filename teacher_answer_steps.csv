@@ -1,0 +1,7 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,豆包状态,status,http://127.0.0.1:9222,D:/programs/Doubao/app/Doubao.exe,15,,,state,第0步：检查豆包调试端口；返回 ok/no_port
+2,题目OCR,window,D:/code/game_assistant/answer_bot/config.json,text,no,0.3,yes,question,第1步：截 Chrome 题库窗口 + OCR + 解析题目/选项；不调用 AI
+3,豆包问答,question,120,letters,no,http://127.0.0.1:9222,exam,answer,第2步：在“答题专用”话题里问豆包；返回 A/AC
+4,移动到选项,answer,window,yes,coord,,,pos,第3步：OCR 选项坐标并移动鼠标；多选按 rounds=2 走两遍
+5,输出,answer,,,,,,,打印答案
+6,输出,pos,,,,,,,打印坐标

@@ -1,0 +1,6 @@
+﻿序号,功能,参数1,参数2,参数3,参数4,参数5,参数6,返回参数,说明
+1,题目OCR,config,D:/code/game_assistant/answer_bot/config.json,text,no,0.3,yes,question,第1步：截图+OCR+当前题目/选项；不调用AI
+2,豆包问答,question,120,letters,no,http://127.0.0.1:9222,exam,answer,第2步：后台把文字题发给豆包并取回答案
+3,移动到选项,answer,window,no,coord,,,pos,第3步：OCR选项坐标并移动鼠标；move=no 先只算坐标
+4,输出,answer,,,,,,,打印答案
+5,输出,pos,,,,,,,打印坐标

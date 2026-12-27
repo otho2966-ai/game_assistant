@@ -1,0 +1,16 @@
+{
+  "endpoint": "http://127.0.0.1:9222",
+  "workspace": "D:\\code\\game_assistant\\workspace",
+  "timeout": 180.0,
+  "max_steps": 15,
+  "max_output_chars": 20000,
+  "require_conversation": false,
+  "qa": {
+    "title": "答题专用",
+    "id": "38453851154989314"
+  },
+  "code": {
+    "title": "编程专用",
+    "id": "38453953623292930"
+  }
+}
