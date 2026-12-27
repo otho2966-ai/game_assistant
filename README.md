@@ -70,7 +70,7 @@ python game_assistant_v2.py
 
 ### 1.3 启动后检查
 
-- 右侧功能按钮应显示 **58 个**
+- 右侧功能按钮应显示 **69 个**
 - 能找到 **🤖 与AI对话**、**🖱️ 移动到选项**、**🐕 AI项目看门狗**
 - 运行日志显示：
 
@@ -169,6 +169,43 @@ D:\code\game_assistant\my_script.csv
 > `answer_bot` 的独立热键模式也注册 F9/F10。
 > 不要同时运行 game_assistant 的 F9/F10 和 answer_bot 热键模式；
 > 后注册的一方会失败并在日志提示。
+
+### 2.4 编辑器辅助功能（减少填错参数、误关丢失）
+
+打开 `启动游戏辅助.bat` 时先做环境自检（`check_env.py`），缺依赖会列出 `pip install` 命令，不会一闪而过。
+
+**选功能、看参数提示**
+
+- 双击『功能』列单元格 → 下拉列表直接选功能（也可以输入过滤），不用手打功能名
+- 选中任意一行，表格下方提示条显示：`第 N 行 · 功能名 ｜ 参数1=xxx 参数2=xxx …` 和功能说明
+- 有固定取值的参数（`mode` / `move` / `return_mode` / `output_mode` / `context` / `profile` / `action` 等）双击直接下拉选，不用记写法
+- 插入功能时自动填好常用默认值：如『老师指答案』= `screen / yes / deepseek`，『写入文件』的 `mode`= `w`
+
+**运行前检查（点运行 / 按 F9 时自动执行）**
+
+- 错误（阻止运行并自动跳到出错行、标红）：
+  - 未知功能，或功能没有配置 Python 文件
+  - 某行填了参数/返回参数但没选功能
+  - `if/for/while/when` 块不配对、『否则』没有对应的『if开始』、同一个 if 出现两次『否则』
+- 警告（确认后仍可运行、标黄）：
+  - 引号没闭合（如 `"D:\abc`）
+  - 参数填多了（某功能只用前 N 个参数，多出来的会被忽略）
+- 编辑单元格后旧的标色会自动清除
+
+**运行选项（控制栏右侧，勾选状态自动记住）**
+
+| 选项 | 作用 |
+| --- | --- |
+| 从选中行开始 | 从表格里高亮的那一行开始执行；选中行在 if/for/while/when 块内部时会先确认 |
+| 出错时停止 | 任意一行执行失败（技能返回失败、未知功能、执行异常）立即停止，并指出第几行 |
+| 试运行(不移动鼠标) | 『移动到选项』『老师指答案』『移动到题头』的 `move` 会被强制改成 `no`，只算答案/坐标；比另存一份 `*_dry.csv` 更省事 |
+
+**不再误丢脚本**
+
+- 窗口标题和文件名后带 `*` 表示有未保存修改；新建/打开/关闭窗口前会询问 保存 / 不保存 / 取消
+- 保存成功后不再弹“保存成功”弹窗，改为日志 + 状态栏提示
+- 控制栏新增 **🕘 最近打开**（最多 8 个），打开/保存对话框记住上次目录
+- 资源管理器默认显示项目目录（原来固定扫描整个 D 盘）
 
 ---
 
@@ -507,6 +544,10 @@ game_assistant/
   start_game_assistant_debug.bat  调试启动（保留控制台）
   button_config.csv           功能按钮目录（不是脚本）
   ai_chat_config.json         AI profile / 项目上下文
+  script_checks.py            运行前校验 + 参数下拉选项（纯逻辑，不依赖 PyQt）
+  check_env.py                启动前依赖自检（启动 bat 会先调用）
+  requirements.txt            依赖清单
+  tests/                      单元测试（test_script_checks.py / test_engine.py）
   AI_SKILLS.md                 AI 详细说明
   README.md                   本文件
   README_v1.md                 旧版历史文档
@@ -536,8 +577,9 @@ game_assistant/
 
 | 现象 | 处理 |
 | --- | --- |
-| bat 窗口一闪而过 | `启动游戏辅助.bat` 用 `pythonw` 隐藏运行；用 `start_game_assistant_debug.bat` 看错误 |
-| 看不到“与AI对话/移动到选项/老师指答案”按钮 | 关闭旧窗口，重新双击 `启动游戏辅助.bat`；按钮应为 58 个 |
+| bat 窗口一闪而过 | `启动游戏辅助.bat` 会先跑 `check_env.py`，缺依赖时列出 `pip install` 命令并停住；用 `start_game_assistant_debug.bat` 看完整报错 |
+| 点运行后弹“运行前检查未通过” | 按弹窗提示的行号修改被标红的『功能』单元格；错误原因同时写在运行日志里 |
+| 看不到“与AI对话/移动到选项/老师指答案”按钮 | 关闭旧窗口，重新双击 `启动游戏辅助.bat`；按钮应为 69 个 |
 | AI 只输出 A，不移动鼠标 | 加一行“移动到选项”，参数1=answer；先用 `ai_chat_ocr_move_dry.csv` 的 move=no 验证坐标 |
 | 老师上课要一键指答案 | 打开 `teacher_answer.csv`，按 F9；先用 `teacher_answer_dry.csv` 的 move=no 测试 |
 | F9/F10 没反应 | 看运行日志；若提示注册失败，可能有另一个热键进程（answer_bot 热键）在跑 |
@@ -567,6 +609,12 @@ python skill_function\ai_chat.py "1.某工人在噪声环境下工作... A.职�
 
 :: 测试 answer_bot 布局（不移动鼠标）
 python -m answer_bot.main --once --dry-run --source fixed
+
+:: 环境自检（缺依赖会给出 pip install 命令）
+python check_env.py
+
+:: 单元测试：运行前校验 + 执行引擎
+python -m unittest discover -s tests -v
 
 :: 离线回归测试
 python -m unittest discover -s answer_bot/tests -v

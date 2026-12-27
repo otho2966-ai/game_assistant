@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 运行日志与截图（运行时生成，不进仓库）
+answer_bot/logs/*
+!answer_bot/logs/.gitkeep
+answer_bot/queue/*
+!answer_bot/queue/.gitkeep
+answer_bot/state/*
+!answer_bot/state/.gitkeep
+doubao_bot/logs/
+doubao_bot/last_question.json
+doubao_bot/last_question.png
+doubao_bot/cli_question.txt
+workspace/
+state/
+
+# 崩溃日志
+_crash.log
+
+# 题库（含真实题目/答案，属个人数据，不公开）
+teacher_bank.json
+
+# 根目录一次性调试产物
+/_bank_*.json
+/_ocr_*.json
+/_crop_*.png
+/_current_capture.png
+/_demo_capture.png
+/sunlogin_*.png
+/opencode_gateway_screenshot.png
+/ps_after_restart.png

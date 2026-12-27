@@ -24,11 +24,13 @@ from PyQt5.QtWidgets import (
     QPushButton, QLabel, QFileDialog, QSplitter,
     QMessageBox, QHeaderView, QAbstractItemView,
     QGroupBox, QRadioButton, QTextEdit, QStatusBar, QGraphicsScene, QGraphicsPixmapItem, QGraphicsView,
-    QTabWidget, QScrollArea, QGridLayout
+    QTabWidget, QScrollArea, QGridLayout,
+    QStyledItemDelegate, QComboBox, QMenu, QCheckBox
 )
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QThread, QEvent, QCoreApplication
-from PyQt5.QtGui import QPixmap, QImage, QClipboard
+from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QThread, QEvent, QCoreApplication, QSettings
+from PyQt5.QtGui import QPixmap, QImage, QClipboard, QBrush, QColor
 from PyQt5.QtWidgets import QStyle
+import script_checks
 import win32gui
 import win32ui
 import win32con
@@ -360,6 +362,75 @@ class GlobalHotkeyThread(QThread):
             pass
 
 
+class FunctionDelegate(QStyledItemDelegate):
+    """『功能』列的下拉编辑器：直接从 button_config.csv 的功能列表里选，避免手打错字。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.names = []
+
+    def set_names(self, names):
+        self.names = list(names)
+
+    def createEditor(self, parent, option, index):
+        combo = QComboBox(parent)
+        combo.setEditable(True)
+        combo.setInsertPolicy(QComboBox.NoInsert)
+        combo.addItems(self.names)
+        # 选中已有内容，方便直接输入筛选
+        combo.lineEdit().selectAll()
+        return combo
+
+    def setEditorData(self, editor, index):
+        text = str(index.data(Qt.EditRole) or '')
+        editor.setCurrentText(text)
+
+    def setModelData(self, editor, model, index):
+        model.setData(index, editor.currentText().strip(), Qt.EditRole)
+
+    def updateEditorGeometry(self, editor, option, index):
+        editor.setGeometry(option.rect)
+
+
+class ParamDelegate(QStyledItemDelegate):
+    """参数列编辑器：该参数有固定可选值时给下拉框，否则退回普通文本编辑。"""
+
+    def __init__(self, param_map, parent=None):
+        # param_map: {功能名: {列号: 参数名}}
+        super().__init__(parent)
+        self.param_map = param_map or {}
+
+    def _options(self, index):
+        func = str(index.sibling(index.row(), 1).data(Qt.EditRole) or '').strip()
+        name = self.param_map.get(func, {}).get(index.column(), '')
+        return script_checks.get_param_options(func, name)
+
+    def createEditor(self, parent, option, index):
+        opts = self._options(index)
+        if not opts:
+            return super().createEditor(parent, option, index)
+        combo = QComboBox(parent)
+        combo.setEditable(True)
+        combo.setInsertPolicy(QComboBox.NoInsert)
+        combo.addItems(opts)
+        return combo
+
+    def setEditorData(self, editor, index):
+        if isinstance(editor, QComboBox):
+            editor.setCurrentText(str(index.data(Qt.EditRole) or ''))
+        else:
+            super().setEditorData(editor, index)
+
+    def setModelData(self, editor, model, index):
+        if isinstance(editor, QComboBox):
+            model.setData(index, editor.currentText().strip(), Qt.EditRole)
+        else:
+            super().setModelData(editor, model, index)
+
+    def updateEditorGeometry(self, editor, option, index):
+        editor.setGeometry(option.rect)
+
+
 class GameAssistantGUI(QMainWindow):
     """游戏辅助软件主界面 V2 - 集成鼠标追踪器"""
 
@@ -377,6 +448,9 @@ class GameAssistantGUI(QMainWindow):
         self.current_file = None
         self.script_running = False
         self.execution_thread = None
+        self._dirty = False          # 脚本是否有未保存的修改
+        self._loading = False        # 批量填充表格时屏蔽 itemChanged
+        self._problem_items = []     # 运行前校验被标色的单元格
         
         # 获取技能目录
         self.skill_dir = os.path.join(os.path.dirname(__file__), 'skill_function')
@@ -392,6 +466,7 @@ class GameAssistantGUI(QMainWindow):
         
         # 创建UI
         self.create_ui()
+        self._restore_run_options()
         
         # 初始化鼠标追踪器
         self.init_mouse_tracker()
@@ -437,6 +512,179 @@ class GameAssistantGUI(QMainWindow):
                 {'name': '延迟', 'emoji': '⏱️', 'id': 9, 'file': 'delay.py', 'params': ['seconds'], 'return': '', 'desc': '延迟功能'},
             ]
     
+    # ---------------- 设置 / 最近文件 / 未保存标记 ----------------
+    def _settings(self):
+        return QSettings('GameAssistant', 'GameAssistant')
+
+    def _recent_files(self):
+        val = self._settings().value('recent_files', [])
+        if isinstance(val, str):
+            val = [val]
+        return [str(p) for p in (val or []) if p]
+
+    def _remember_recent(self, path):
+        try:
+            path = os.path.abspath(path)
+            items = [p for p in self._recent_files() if os.path.normcase(p) != os.path.normcase(path)]
+            items.insert(0, path)
+            s = self._settings()
+            s.setValue('recent_files', items[:8])
+            s.setValue('last_dir', os.path.dirname(path))
+        except Exception:
+            pass
+
+    def _default_dir(self):
+        d = str(self._settings().value('last_dir', '') or '')
+        return d if d and os.path.isdir(d) else APP_DIR
+
+    @guarded
+    def show_recent_menu(self):
+        """弹出最近打开过的脚本列表"""
+        menu = QMenu(self)
+        files = self._recent_files()
+        if not files:
+            act = menu.addAction('（暂无最近文件）')
+            act.setEnabled(False)
+        for p in files:
+            act = menu.addAction(p)
+            act.triggered.connect(lambda checked=False, path=p: self.load_script(path))
+        menu.exec_(self.recent_btn.mapToGlobal(self.recent_btn.rect().bottomLeft()))
+
+    def _set_dirty(self, dirty):
+        self._dirty = bool(dirty)
+        self._update_title()
+
+    def _update_title(self):
+        name = os.path.basename(self.current_file) if self.current_file else '未命名'
+        mark = ' *' if self._dirty else ''
+        self.setWindowTitle(f"游戏辅助软件 V2 + 鼠标追踪器 - {name}{mark}")
+
+    def _confirm_discard(self):
+        """有未保存修改时询问 保存/不保存/取消，返回 True 表示可以继续。"""
+        if not self._dirty:
+            return True
+        ret = QMessageBox.question(
+            self, "未保存的修改", "当前脚本有未保存的修改，是否保存？",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save)
+        if ret == QMessageBox.Save:
+            self.save_script()
+            return not self._dirty
+        return ret == QMessageBox.Discard
+
+    def _restore_run_options(self):
+        s = self._settings()
+
+        def _flag(key):
+            v = s.value(key, False)
+            if isinstance(v, str):
+                return v.lower() in ('1', 'true', 'yes')
+            return bool(v)
+
+        self.run_from_selected_chk.setChecked(_flag('run_from_selected'))
+        self.stop_on_error_chk.setChecked(_flag('stop_on_error'))
+        self.dry_run_chk.setChecked(_flag('dry_run'))
+
+    def _save_run_options(self):
+        s = self._settings()
+        s.setValue('run_from_selected', self.run_from_selected_chk.isChecked())
+        s.setValue('stop_on_error', self.stop_on_error_chk.isChecked())
+        s.setValue('dry_run', self.dry_run_chk.isChecked())
+
+    # ---------------- 参数提示 / 校验标色 ----------------
+    def _cell_text(self, row, col):
+        item = self.table.item(row, col)
+        return item.text().strip() if item else ''
+
+    def _config_by_name(self, func):
+        for cfg in self.button_config:
+            if cfg['name'] == func:
+                return cfg
+        return None
+
+    def update_param_hint(self, *_args):
+        """显示当前行每个参数的含义（表格下方提示条 + 列头 tooltip）。"""
+        if not hasattr(self, 'param_hint'):
+            return
+        for i in range(len(self.PARAM_COLUMNS)):
+            hitem = self.table.horizontalHeaderItem(i + 2)
+            if hitem is not None:
+                hitem.setToolTip(f"参数{i + 1}")
+        normal = ("color:#333; background:#f3f6fa; padding:4px 6px;"
+                  " border:1px solid #d0d7e2; border-radius:3px;")
+        warn = ("color:#8a4b00; background:#fff6d6; padding:4px 6px;"
+                " border:1px solid #e6c76a; border-radius:3px;")
+
+        row = self.table.currentRow()
+        if row < 0 or row >= self.table.rowCount():
+            self.param_hint.setStyleSheet(normal)
+            self.param_hint.setText("提示：选中一行可查看该功能每个参数的含义；双击『功能』单元格可从下拉列表选择功能。")
+            return
+        func = self._cell_text(row, 1)
+        if not func:
+            self.param_hint.setStyleSheet(normal)
+            self.param_hint.setText(f"第 {row + 1} 行还没有选功能：双击『功能』单元格，从下拉列表里选一个。")
+            return
+        cfg = self._config_by_name(func)
+        if cfg is None:
+            self.param_hint.setStyleSheet(warn)
+            self.param_hint.setText(f"⚠️ 第 {row + 1} 行：未知功能「{func}」，button_config.csv 里没有它，运行时会报错。")
+            return
+
+        names = list(cfg.get('params', []))[:len(self.PARAM_COLUMNS)]
+        mapping = []
+        for i, name in enumerate(names):
+            mapping.append(f"参数{i + 1}={name}")
+            hitem = self.table.horizontalHeaderItem(i + 2)
+            if hitem is not None:
+                hitem.setToolTip(f"参数{i + 1} = {name}")
+        head = f"第 {row + 1} 行 · {cfg.get('name', func)}"
+        if mapping:
+            head += " ｜ " + "  ".join(mapping)
+        desc = cfg.get('desc', '') or ''
+        self.param_hint.setStyleSheet(normal)
+        self.param_hint.setText(head + ("\n" + desc if desc else ""))
+
+    @guarded(dialog=False)
+    def on_item_changed(self, item):
+        """单元格被编辑：标记未保存、刷新参数提示、清掉旧的校验标色。"""
+        if self._loading:
+            return
+        self._set_dirty(True)
+        if item.row() == self.table.currentRow():
+            self.update_param_hint()
+        if self._problem_items:
+            self._clear_problem_marks()
+
+    def _clear_problem_marks(self):
+        items = getattr(self, '_problem_items', [])
+        self._problem_items = []
+        prev = self._loading
+        self._loading = True
+        try:
+            for it in items:
+                try:
+                    it.setBackground(QBrush())
+                except RuntimeError:
+                    pass  # 行已被删除
+        finally:
+            self._loading = prev
+
+    def _mark_problems(self, levels):
+        """按 {行号: 'error'|'warn'} 给『功能』单元格标色。"""
+        self._clear_problem_marks()
+        prev = self._loading
+        self._loading = True
+        try:
+            for row, level in levels.items():
+                item = self.table.item(row, 1)
+                if item is None:
+                    continue
+                item.setBackground(QColor(255, 214, 214) if level == 'error' else QColor(255, 244, 196))
+                self._problem_items.append(item)
+        finally:
+            self._loading = prev
+
     def create_ui(self):
         """创建用户界面 - 主区域为标签页：脚本编辑器 / 资源管理器 / 鼠标追踪器"""
         main_widget = QWidget()
@@ -732,7 +980,7 @@ class GameAssistantGUI(QMainWindow):
         refresh_btn.clicked.connect(self.refresh_file_tree)
         layout.addWidget(refresh_btn)
         
-        self.current_dir = "D:\\"
+        self.current_dir = APP_DIR  # 默认显示项目目录（原来固定扫整个 D 盘，又慢又不相关）
         self.refresh_file_tree()
         
         return panel
@@ -813,7 +1061,28 @@ class GameAssistantGUI(QMainWindow):
         self.table.setHorizontalHeaderLabels(self.COLUMNS)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+
+        # 编辑器：功能列用下拉框选择；有固定可选值的参数列也给下拉框
+        param_map = {}
+        for cfg in self.button_config:
+            param_map[cfg['name']] = {i + 2: name for i, name in enumerate(cfg['params'][:len(self.PARAM_COLUMNS)])}
+        self.func_delegate = FunctionDelegate(self.table)
+        self.func_delegate.set_names([cfg['name'] for cfg in self.button_config])
+        self.table.setItemDelegateForColumn(1, self.func_delegate)
+        self.param_delegate = ParamDelegate(param_map, self.table)
+        for col in range(2, 2 + len(self.PARAM_COLUMNS)):
+            self.table.setItemDelegateForColumn(col, self.param_delegate)
+
+        self.table.itemChanged.connect(self.on_item_changed)
+        self.table.currentCellChanged.connect(self.update_param_hint)
+
         left_layout.addWidget(self.table, 1)
+
+        # 参数提示条：显示当前行功能每个参数的含义
+        self.param_hint = QLabel("提示：选中一行可查看该功能每个参数的含义；双击『功能』单元格可从下拉列表选择功能。")
+        self.param_hint.setWordWrap(True)
+        self.param_hint.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        left_layout.addWidget(self.param_hint)
         splitter.addWidget(left_widget)
 
         # 右侧：功能按钮（可滚动，两列排布）
@@ -910,9 +1179,26 @@ class GameAssistantGUI(QMainWindow):
         save_as_btn = QPushButton("💾 另存为")
         save_as_btn.clicked.connect(self.save_as_script)
         layout.addWidget(save_as_btn)
+
+        self.recent_btn = QPushButton("🕘 最近打开")
+        self.recent_btn.setToolTip("最近打开/保存过的脚本（最多 8 个）")
+        self.recent_btn.clicked.connect(self.show_recent_menu)
+        layout.addWidget(self.recent_btn)
         
         layout.addStretch()
-        
+
+        self.run_from_selected_chk = QCheckBox("从选中行开始")
+        self.run_from_selected_chk.setToolTip("勾选后，从表格里选中（高亮）的那一行开始执行；不勾选则从头执行。")
+        layout.addWidget(self.run_from_selected_chk)
+
+        self.stop_on_error_chk = QCheckBox("出错时停止")
+        self.stop_on_error_chk.setToolTip("勾选后，任意一行执行失败就立即停止脚本，并在日志里指出是哪一行。")
+        layout.addWidget(self.stop_on_error_chk)
+
+        self.dry_run_chk = QCheckBox("试运行(不移动鼠标)")
+        self.dry_run_chk.setToolTip("勾选后，『移动到选项』『老师指答案』『移动到题头』的 move 参数会被强制改为 no：只计算答案和坐标，不移动鼠标。")
+        layout.addWidget(self.dry_run_chk)
+
         self.run_btn = QPushButton("▶️ 运行脚本")
         self.run_btn.clicked.connect(self.run_script)
         layout.addWidget(self.run_btn)
@@ -1037,19 +1323,36 @@ class GameAssistantGUI(QMainWindow):
             'command': '"echo hello"',
             'url': '"https://www.baidu.com"',
             'path': '"D:\\"',
-            'mode': '"w"',
             'keys': '"ctrl,c"',
             '文本': '"请输入内容"',
+            # 枚举型参数：给出常用默认值，插入后直接可用（下拉框里也能改）
+            'move': 'yes',
+            'return_mode': 'coord',
+            'output_mode': 'letters',
+            'context': 'none',
+            'profile': 'deepseek',
+            'new_chat': 'yes',
+            'dry_run': 'no',
+            'action': 'status',
+            'route': 'code',
+            'readonly': 'no',
+            'topmost': '1',
+            'include_coords': 'no',
+            'min_score': '0.3',
+            'save_capture': 'yes',
+            'style': 'exam',
         }
 
         for i, param_name in enumerate(config['params']):
             if i >= len(self.PARAM_COLUMNS):
                 break
             param_name = param_name.strip()
-            if param_name in default_values:
-                self.table.setItem(row, i + 2, QTableWidgetItem(default_values[param_name]))
+            if param_name == 'mode':
+                # mode 在不同功能里含义不同：写入文件是 w/a，其余是截图来源
+                default = 'w' if config['name'] == '写入文件' else 'screen'
             else:
-                self.table.setItem(row, i + 2, QTableWidgetItem(param_name))
+                default = default_values.get(param_name, '')
+            self.table.setItem(row, i + 2, QTableWidgetItem(default))
 
         # 返回参数列：预填该功能建议的返回变量名
         self.table.setItem(row, 2 + len(self.PARAM_COLUMNS), QTableWidgetItem(config.get('return', '')))
@@ -1057,16 +1360,24 @@ class GameAssistantGUI(QMainWindow):
     
     @guarded
     def new_script(self):
-        """新建脚本"""
-        self.table.setRowCount(0)
+        """新建脚本（有未保存修改时先询问）"""
+        if not self._confirm_discard():
+            return
+        self._loading = True
+        try:
+            self._clear_problem_marks()
+            self.table.setRowCount(0)
+        finally:
+            self._loading = False
         self.current_file = None
-        self.setWindowTitle("游戏辅助软件 V2 + 鼠标追踪器 - 未命名")
+        self._set_dirty(False)
+        self.update_param_hint()
     
     @guarded
     def open_script(self):
         """打开脚本"""
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "打开脚本文件", "D:\\", "CSV文件 (*.csv)"
+            self, "打开脚本文件", self._default_dir(), "CSV文件 (*.csv)"
         )
         
         if file_path:
@@ -1074,11 +1385,20 @@ class GameAssistantGUI(QMainWindow):
     
     @guarded
     def load_script(self, file_path):
-        """加载脚本"""
+        """加载脚本（先读文件，确认未保存修改后再替换表格）"""
         try:
             # keep_default_na=False + dtype=str：空白单元格保持为空，不会被读成 'nan'
             df = pd.read_csv(file_path, encoding='utf-8-sig', keep_default_na=False, dtype=str)
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"加载脚本失败: {str(e)}")
+            return
 
+        if not self._confirm_discard():
+            return
+
+        self._loading = True
+        try:
+            self._clear_problem_marks()
             self.table.setRowCount(0)
 
             for _, row in df.iterrows():
@@ -1091,12 +1411,14 @@ class GameAssistantGUI(QMainWindow):
                     if text.strip().lower() in ('nan', 'none'):
                         text = ''
                     self.table.setItem(row_num, col, QTableWidgetItem(text))
-            
-            self.current_file = file_path
-            self.setWindowTitle(f"游戏辅助软件 V2 + 鼠标追踪器 - {os.path.basename(file_path)}")
-            
-        except Exception as e:
-            QMessageBox.critical(self, "错误", f"加载脚本失败: {str(e)}")
+        finally:
+            self._loading = False
+
+        self.current_file = file_path
+        self._set_dirty(False)
+        self._remember_recent(file_path)
+        self.update_param_hint()
+        self.show_log(f"📂 已打开脚本: {file_path}")
     
     @guarded
     def save_script(self):
@@ -1109,8 +1431,14 @@ class GameAssistantGUI(QMainWindow):
     @guarded
     def save_as_script(self):
         """另存为脚本"""
+        if self.current_file:
+            start_dir = os.path.dirname(self.current_file)
+            start_name = os.path.basename(self.current_file)
+        else:
+            start_dir = self._default_dir()
+            start_name = 'new_script.csv'
         file_path, _ = QFileDialog.getSaveFileName(
-            self, "保存脚本文件", "D:\\", "CSV文件 (*.csv)"
+            self, "保存脚本文件", os.path.join(start_dir, start_name), "CSV文件 (*.csv)"
         )
         
         if file_path:
@@ -1132,16 +1460,20 @@ class GameAssistantGUI(QMainWindow):
             df.to_csv(file_path, index=False, encoding='utf-8-sig')
             
             self.current_file = file_path
-            self.setWindowTitle(f"游戏辅助软件 V2 + 鼠标追踪器 - {os.path.basename(file_path)}")
-            
-            QMessageBox.information(self, "成功", "脚本保存成功！")
+            self._set_dirty(False)
+            self._remember_recent(file_path)
+            self.show_log(f"💾 已保存: {file_path}")
+            try:
+                self.statusBar().showMessage(f"已保存: {file_path}", 5000)
+            except Exception:
+                pass
             
         except Exception as e:
             QMessageBox.critical(self, "错误", f"保存脚本失败: {str(e)}")
     
     @guarded
     def run_script(self):
-        """运行脚本"""
+        """运行脚本：先做运行前校验并定位问题行，再启动执行线程"""
         # 防止重复启动线程（旧线程仍在运行会因对象被回收而崩溃）
         if self.execution_thread is not None and self.execution_thread.isRunning():
             QMessageBox.warning(self, "提示", "脚本正在运行中，请先停止。")
@@ -1149,10 +1481,6 @@ class GameAssistantGUI(QMainWindow):
         if self.table.rowCount() == 0:
             QMessageBox.warning(self, "警告", "没有可执行的脚本！")
             return
-
-        self.script_running = True
-        self.run_btn.setEnabled(False)
-        self.stop_btn.setEnabled(True)
 
         script_data = []
         for row in range(self.table.rowCount()):
@@ -1162,7 +1490,69 @@ class GameAssistantGUI(QMainWindow):
                 row_data[self.table.horizontalHeaderItem(col).text()] = item.text() if item else ""
             script_data.append(row_data)
 
-        self.execution_thread = ScriptExecutionThread(script_data, self.skill_manager)
+        # ---- 1) 运行前校验：功能名 / 块配对 / 引号 / 多余参数 ----
+        problems = script_checks.validate_script(script_data, self.button_config)
+        errors = [p for p in problems if p['level'] == 'error']
+        warns = [p for p in problems if p['level'] == 'warn']
+        levels = {}
+        for p in problems:
+            if levels.get(p['row']) != 'error':
+                levels[p['row']] = p['level']
+        self._mark_problems(levels)
+        for p in problems:
+            tag = "❌" if p['level'] == 'error' else "⚠️"
+            self.show_log(f"{tag} 运行前检查 第 {p['row'] + 1} 行: {p['message']}")
+
+        def _brief(items):
+            lines = [f"第 {p['row'] + 1} 行: {p['message']}" for p in items[:8]]
+            if len(items) > 8:
+                lines.append(f"... 还有 {len(items) - 8} 条，详见运行日志")
+            return "\n".join(lines)
+
+        if errors:
+            first = errors[0]['row']
+            self.table.setCurrentCell(first, 1)
+            item = self.table.item(first, 1)
+            if item is not None:
+                self.table.scrollToItem(item)
+            QMessageBox.warning(self, "运行前检查未通过",
+                                f"发现 {len(errors)} 个错误，已定位到第 {first + 1} 行：\n\n" + _brief(errors))
+            return
+        if warns:
+            ret = QMessageBox.question(
+                self, "运行前检查", f"发现 {len(warns)} 个警告：\n\n" + _brief(warns) + "\n\n仍要运行吗？",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+            if ret != QMessageBox.Yes:
+                return
+
+        # ---- 2) 从选中行开始 ----
+        start_index = 0
+        if self.run_from_selected_chk.isChecked():
+            selected = sorted({i.row() for i in self.table.selectedItems()})
+            if not selected:
+                QMessageBox.information(self, "从选中行开始", "勾选了『从选中行开始』，请先在表格里选中一行。")
+                return
+            start_index = selected[0]
+            if script_checks.block_depth(script_data)[start_index] > 0:
+                ret = QMessageBox.question(
+                    self, "从选中行开始",
+                    f"第 {start_index + 1} 行位于 if/for/while/when 块内部，从中间开始可能缺少块的开头或结尾。\n\n"
+                    f"仍要从这一行开始吗？",
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+                if ret != QMessageBox.Yes:
+                    return
+
+        stop_on_error = self.stop_on_error_chk.isChecked()
+        dry_run = self.dry_run_chk.isChecked()
+        self._save_run_options()
+
+        self.script_running = True
+        self.run_btn.setEnabled(False)
+        self.stop_btn.setEnabled(True)
+
+        self.execution_thread = ScriptExecutionThread(
+            script_data, self.skill_manager,
+            start_index=start_index, stop_on_error=stop_on_error, dry_run=dry_run)
         self.execution_thread.log_signal.connect(self.show_log)
         self.execution_thread.finished.connect(self.on_script_finished)
         self.execution_thread.start()
@@ -1202,7 +1592,17 @@ class GameAssistantGUI(QMainWindow):
                 pass
     
     def closeEvent(self, event):
-        """关闭窗口时的处理：停止追踪与脚本线程，避免线程未结束导致崩溃"""
+        """关闭窗口时的处理：确认未保存修改，保存运行选项，停止追踪与脚本线程"""
+        try:
+            if not self._confirm_discard():
+                event.ignore()
+                return
+        except Exception:
+            pass
+        try:
+            self._save_run_options()
+        except Exception:
+            pass
         try:
             self.stop_tracking()
         except Exception:
@@ -1232,12 +1632,16 @@ class ScriptExecutionThread(QThread):
     BLOCK_START = {'if开始': 'if', 'for开始': 'for', 'while开始': 'while', 'when开始': 'when'}
     BLOCK_END = {'if结束': 'if', 'for结束': 'for', 'while结束': 'while', 'when结束': 'when'}
 
-    def __init__(self, script_data, skill_manager):
+    def __init__(self, script_data, skill_manager, start_index=0, stop_on_error=False, dry_run=False):
         super().__init__()
         self.script_data = script_data
         self.skill_manager = skill_manager
         self.running = True
         self.variables = {}
+        self.start_index = max(0, int(start_index or 0))   # 从第几行开始（0 基）
+        self.stop_on_error = bool(stop_on_error)           # 某行失败后是否立即停止
+        self.dry_run = bool(dry_run)                       # 试运行：move=yes 强制改 no
+        self._last_failed = False
         # 预处理结果：块起始 -> 匹配的结束行；if起始 -> 否则行；否则行 -> if起始
         self.match_end = {}
         self.else_index = {}
@@ -1369,10 +1773,15 @@ class ScriptExecutionThread(QThread):
                 self.log_signal.emit(f"❌ 语法错误: {self.syntax_error}")
                 return
 
-            self.log_signal.emit("▶️ 脚本开始执行")
+            notes = []
+            if self.start_index > 0:
+                notes.append(f"从第 {self.start_index + 1} 行开始")
+            if self.dry_run:
+                notes.append("试运行：不移动鼠标")
+            self.log_signal.emit("▶️ 脚本开始执行" + (f"（{'；'.join(notes)}）" if notes else ""))
             stmts = self.script_data
             n = len(stmts)
-            pc = 0
+            pc = min(self.start_index, n)
             loop_stack = []
 
             while self.running and pc < n:
@@ -1384,6 +1793,8 @@ class ScriptExecutionThread(QThread):
 
                 # 每行都记录：功能名【参数...】，有返回值时附带 → $变量
                 self.log_signal.emit(f"第 {pc + 1} 行: {self.format_step(stmt)}")
+                self._last_failed = False
+                failed_row = pc
 
                 try:
                     pc = self.step(func, stmt, pc, loop_stack)
@@ -1395,7 +1806,13 @@ class ScriptExecutionThread(QThread):
                             fh.write(f"\n[{time.strftime('%Y-%m-%d %H:%M:%S')}] 第{pc + 1}行 ({func}):\n{tb}\n")
                     except Exception:
                         pass
+                    self._last_failed = True
                     pc += 1
+
+                if self._last_failed and self.stop_on_error:
+                    self.log_signal.emit(f"⛔ 第 {failed_row + 1} 行执行失败，已按『出错时停止』结束脚本")
+                    self.running = False
+                    break
 
             if self.running:
                 self.log_signal.emit("✅ 脚本执行完成")
@@ -1596,6 +2013,7 @@ class ScriptExecutionThread(QThread):
         skill_file = self.lookup_skill(function)
         if not skill_file:
             self.log_signal.emit(f"❌ 条件中的未知功能: {function}")
+            self._last_failed = True
             return False, ''
         resolved = [self.resolve_arg(a) for a in args]
         return self.skill_manager.execute(skill_file.replace('.py', ''), resolved)
@@ -1606,13 +2024,23 @@ class ScriptExecutionThread(QThread):
         skill_file = self.lookup_skill(function)
         if not skill_file:
             self.log_signal.emit(f"❌ 未知功能: {function}")
+            self._last_failed = True
             return False, ''
 
         args = [self.resolve_arg(stmt.get(f'参数{i}', '')) for i in range(1, 7)]
         while args and args[-1] == '':
             args.pop()
 
+        # 试运行模式：把 move=yes 统一改成 no，只算答案/坐标，不移动鼠标
+        if self.dry_run:
+            params = script_checks.find_skill_for_dry_run(self.skill_manager.button_config, function)
+            args, changed = script_checks.apply_dry_run(params, args)
+            if changed:
+                self.log_signal.emit("    🛡️ 试运行：move 已由 yes 改为 no（不移动鼠标）")
+
         success, result = self.skill_manager.execute(skill_file.replace('.py', ''), args)
+        if not success:
+            self._last_failed = True
         icon = '✔️' if success else '✖️'
         # 展示时去掉内部的 RETURN: 标记行
         display = "\n".join(line for line in (result or "").splitlines()
