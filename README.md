@@ -172,6 +172,8 @@ D:\code\game_assistant\my_script.csv
 
 ### 2.4 编辑器辅助功能（减少填错参数、误关丢失）
 
+![编辑器预览：参数提示条、运行选项、最近打开](docs/preview_editor.png)
+
 打开 `启动游戏辅助.bat` 时先做环境自检（`check_env.py`），缺依赖会列出 `pip install` 命令，不会一闪而过。
 
 **选功能、看参数提示**
